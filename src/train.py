@@ -1,3 +1,5 @@
+import os
+
 import json
 from pathlib import Path
 
@@ -34,8 +36,12 @@ def main():
 
     metrics = evaluate(model, X_test, y_test)
 
-    # Log the run and register its model as a new version.
+
+    artifact_root = os.environ.get("MLFLOW_ARTIFACT_ROOT")
+    if artifact_root and mlflow.get_experiment_by_name("payguard-risk") is None:
+        mlflow.create_experiment("payguard-risk", artifact_location=artifact_root)
     mlflow.set_experiment("payguard-risk")
+    
     with mlflow.start_run() as run:
         mlflow.log_param("seed", seed)
         mlflow.log_param("n_rows", config["data"]["n_rows"])
