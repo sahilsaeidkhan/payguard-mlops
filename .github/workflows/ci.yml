@@ -2,6 +2,10 @@ name: CI
 
 on: [push]
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,9 +19,33 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
-  docker-build:
+  build-push:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the Docker image
-        run: docker build -t payguard-mlops .
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/sahilsaeidkhan/payguard-mlops:latest
+
+  deploy:
+    needs: build-push
+    runs-on: self-hosted
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Pull the new image
+        run: docker pull ghcr.io/sahilsaeidkhan/payguard-mlops:latest
+      - name: Replace the container
+        run: |
+          docker stop payguard || true
+          docker rm payguard || true
+          docker run -d --name payguard --restart unless-stopped -p 8001:8000 -v payguard-data:/app/data ghcr.io/sahilsaeidkhan/payguard-mlops:latest
