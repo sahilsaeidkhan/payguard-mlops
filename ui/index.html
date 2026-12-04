@@ -4,249 +4,904 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PayGuard — Payment Fraud Risk Checker</title>
+<meta name="description" content="Check the fraud risk of a payment with PayGuard's live machine learning model, backed by an automated end-to-end MLOps pipeline.">
+<meta name="theme-color" content="#090b0f">
+<meta property="og:title" content="PayGuard — Payment Fraud Risk Checker">
+<meta property="og:description" content="Test a live payment fraud-detection model and explore the automated MLOps pipeline behind it.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090b0f'/%3E%3Cpath d='M16 5.5L7.5 9.2v6.3c0 5.3 3.6 10.1 8.5 11.4 4.9-1.3 8.5-6.1 8.5-11.4V9.2L16 5.5z' fill='none' stroke='%233fb950' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 16.2l2.3 2.3 4.8-4.8' fill='none' stroke='%233fb950' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #090b0f;
+    --bg-elevated: #11151c;
+    --bg-recessed: #0b0e14;
+    --bg-subtle: #171c26;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-default: rgba(255, 255, 255, 0.13);
+    --border-strong: rgba(255, 255, 255, 0.2);
+
+    --text-primary: #f0f4f8;
+    --text-secondary: #9aa4b2;
+    --text-muted: #7b8494;
+
+    --accent: #3fb950;
+    --accent-solid: #238636;
+    --accent-hover: #2ea043;
+    --accent-soft: rgba(63, 185, 80, 0.12);
+    --accent-border: rgba(63, 185, 80, 0.32);
+
+    --danger: #f85149;
+    --danger-soft: rgba(248, 81, 73, 0.1);
+    --danger-border: rgba(248, 81, 73, 0.42);
+    --danger-text: #ffb4ad;
+
+    --warn: #d29922;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    --shadow-card:
+      0 0 0 1px var(--border-subtle),
+      0 20px 50px -12px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-btn:
+      0 1px 2px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    background: var(--bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
   body {
-    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: #0d1117;
-    color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(80% 420px at 50% 0%, rgba(63, 185, 80, 0.065), transparent 70%),
+      var(--bg);
+    color: var(--text-primary);
     min-height: 100vh;
+    line-height: 1.5;
   }
-  .wrap { max-width: 620px; margin: 0 auto; padding: 52px 20px 64px; }
-  header { text-align: center; }
+
+  a {
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: color 0.16s var(--ease);
+  }
+
+  a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 16px 72px;
+  }
+
+  /* First screen: ONLY the checker */
+  .hero-stage {
+    min-height: 100svh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 28px 0 36px;
+  }
+
+  header {
+    text-align: center;
+  }
+
   .badge {
-    display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .4px;
-    color: #3fb950; border: 1px solid #238636; border-radius: 999px; padding: 4px 12px;
-    margin-bottom: 16px; text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+    margin-bottom: 14px;
   }
-  header h1 { font-size: 38px; font-weight: 700; letter-spacing: -0.5px; }
-  header h1 span { color: #3fb950; }
-  header p { color: #8b949e; margin-top: 10px; font-size: 15.5px; line-height: 1.55; }
+
+  .badge svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+  }
+
+  header h1 {
+    font-size: clamp(32px, 5vw, 40px);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  header h1 span {
+    color: var(--accent);
+  }
+
+  header p {
+    color: var(--text-secondary);
+    max-width: 480px;
+    margin: 10px auto 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
   .status {
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    font-size: 13px; color: #8b949e; margin: 18px 0 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px auto 20px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    align-self: center;
+    transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
   }
-  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: #d29922; flex: none; }
-  .status.live .dot { background: #3fb950; box-shadow: 0 0 8px rgba(63,185,80,.8); }
-  .status.down .dot { background: #f85149; }
+
+  .status .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
+    flex: none;
+  }
+
+  .status.live {
+    color: #c9d4e0;
+    border-color: rgba(63, 185, 80, 0.22);
+  }
+
+  .status.live .dot {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.2);
+    animation: pulseDot 2.4s ease-in-out infinite;
+  }
+
+  .status.down {
+    color: var(--danger-text);
+    border-color: rgba(248, 81, 73, 0.28);
+  }
+
+  .status.down .dot {
+    background: var(--danger);
+  }
+
   .card {
-    background: #161b22; border: 1px solid #30363d; border-radius: 14px;
-    padding: 28px 26px; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 100%), var(--bg-elevated);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-card);
   }
-  .presets { display: flex; gap: 10px; margin-bottom: 24px; }
-  .presets button {
-    flex: 1; padding: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer;
-    background: #21262d; color: #e6edf3; border: 1px solid #30363d; border-radius: 8px;
-    transition: border-color .15s ease;
-  }
-  .presets button:hover { border-color: #3fb950; }
-  label { display: block; font-size: 14px; font-weight: 600; margin: 18px 0 4px; }
-  label:first-of-type { margin-top: 0; }
-  .hint { font-size: 12.5px; color: #8b949e; margin-bottom: 6px; line-height: 1.45; }
-  input, select {
-    width: 100%; padding: 11px 12px; font-size: 15px;
-    background: #0d1117; color: #e6edf3;
-    border: 1px solid #30363d; border-radius: 8px; outline: none;
-    transition: border-color .15s ease;
-  }
-  input:focus, select:focus { border-color: #3fb950; }
-  #checkBtn {
-    width: 100%; margin-top: 26px; padding: 14px; font-size: 16px; font-weight: 600;
-    background: #238636; color: #fff; border: none; border-radius: 8px; cursor: pointer;
-    transition: background .15s ease;
-  }
-  #checkBtn:hover { background: #2ea043; }
-  #checkBtn:disabled { background: #21262d; color: #8b949e; cursor: wait; }
-  #result { display: none; margin-top: 28px; text-align: center; }
-  .ring {
-    width: 148px; height: 148px; border-radius: 50%; margin: 0 auto;
-    display: flex; align-items: center; justify-content: center;
-    background: conic-gradient(#3fb950 0%, #21262d 0%);
-    transition: background .5s ease;
-  }
-  .ringInner {
-    width: 118px; height: 118px; border-radius: 50%; background: #161b22;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-  }
-  #score { font-size: 34px; font-weight: 700; line-height: 1; }
-  .ringLabel { font-size: 11px; color: #8b949e; margin-top: 5px; text-transform: uppercase; letter-spacing: .6px; }
-  #verdict { font-size: 18px; font-weight: 700; margin-top: 16px; }
-  #verdictNote { font-size: 13.5px; color: #8b949e; margin-top: 5px; line-height: 1.5; }
-  #error {
-    display: none; margin-top: 18px; padding: 11px 14px; font-size: 14px;
-    background: rgba(248,81,73,.12); border: 1px solid #f85149; border-radius: 8px; color: #ffa198;
-  }
-  section { margin-top: 52px; }
-  section h2 { font-size: 21px; margin-bottom: 8px; letter-spacing: -0.3px; }
-  section .sub { color: #8b949e; font-size: 14.5px; line-height: 1.6; margin-bottom: 20px; }
-  .flow {
-    text-align: center; font-size: 13.5px; color: #8b949e; line-height: 2;
-    background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 14px 16px;
+
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
     margin-bottom: 20px;
   }
-  .flow b { color: #e6edf3; font-weight: 600; }
-  .flow .arr { color: #3fb950; padding: 0 2px; }
-  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+
+  .presets button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease), transform 0.12s var(--ease);
+  }
+
+  .presets button svg {
+    width: 15px;
+    height: 15px;
+    color: var(--text-secondary);
+    flex: none;
+    transition: color 0.16s var(--ease);
+  }
+
+  .presets button:hover {
+    background: #1d2330;
+    border-color: var(--border-strong);
+  }
+
+  #presetNormal:hover {
+    border-color: var(--accent-border);
+  }
+
+  #presetNormal:hover svg {
+    color: var(--accent);
+  }
+
+  #presetRisky:hover {
+    border-color: rgba(248, 81, 73, 0.35);
+  }
+
+  #presetRisky:hover svg {
+    color: var(--danger);
+  }
+
+  .presets button:active {
+    transform: scale(0.985);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+  }
+
+  label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    letter-spacing: -0.005em;
+  }
+
+  .hint {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    line-height: 1.45;
+  }
+
+  input, select {
+    width: 100%;
+    min-height: 44px;
+    margin-top: auto;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    background: var(--bg-recessed);
+    color: var(--text-primary);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease), background-color 0.16s var(--ease);
+  }
+
+  input:hover, select:hover {
+    border-color: var(--border-strong);
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #090c11;
+    box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.16), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 36px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa4b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+  }
+
+  #checkBtn {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 20px;
+    padding: 12px 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    background: linear-gradient(180deg, #2ea043 0%, var(--accent-solid) 100%);
+    color: #ffffff;
+    border: 1px solid rgba(63, 185, 80, 0.45);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-btn);
+    cursor: pointer;
+    transition: filter 0.16s var(--ease), transform 0.12s var(--ease), box-shadow 0.16s var(--ease);
+  }
+
+  #checkBtn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px -4px rgba(46, 160, 67, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  #checkBtn:active:not(:disabled) {
+    transform: translateY(0) scale(0.99);
+  }
+
+  #checkBtn:disabled {
+    background: var(--bg-subtle);
+    border-color: var(--border-default);
+    color: var(--text-secondary);
+    box-shadow: none;
+    cursor: wait;
+  }
+
+  #checkBtn:disabled::before {
+    content: "";
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid rgba(240, 244, 248, 0.25);
+    border-top-color: var(--accent);
+    animation: spin 0.7s linear infinite;
+    flex: none;
+  }
+
+  #error {
+    display: none;
+    position: relative;
+    margin-top: 16px;
+    padding: 12px 14px 12px 40px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-sm);
+    color: var(--danger-text);
+    animation: revealUp 0.25s var(--ease) both;
+  }
+
+  #error::before {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 13px;
+    width: 16px;
+    height: 16px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f85149' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='8' x2='12' y2='12'/%3E%3Cline x1='12' y1='16' x2='12.01' y2='16'/%3E%3C/svg%3E");
+    background-size: contain;
+    background-repeat: no-repeat;
+  }
+
+  #result {
+    display: none;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-subtle);
+    text-align: center;
+    animation: revealUp 0.35s var(--ease) both;
+  }
+
+  .ring {
+    width: 144px;
+    height: 144px;
+    border-radius: 50%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: conic-gradient(var(--accent) 0%, #21262d 0%);
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.7);
+    transition: background 0.55s var(--ease);
+    animation: ringPop 0.4s var(--ease) both;
+  }
+
+  .ringInner {
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    box-shadow: inset 0 0 0 1px var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #score {
+    font-size: 32px;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .ringLabel {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  #verdict {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-top: 16px;
+  }
+
+  #verdictNote {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    max-width: 420px;
+    margin: 6px auto 0;
+    line-height: 1.55;
+  }
+
+  /* Below-the-fold documentation */
+  .below-fold {
+    padding-top: 24px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  section {
+    margin-top: 56px;
+  }
+
+  section:first-child {
+    margin-top: 32px;
+  }
+
+  .js-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+  }
+
+  .js-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  section h2 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+
+  section .sub {
+    color: var(--text-secondary);
+    font-size: 14.5px;
+    line-height: 1.65;
+    margin-bottom: 20px;
+  }
+
+  .sub-strong {
+    color: var(--text-primary);
+  }
+
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 4px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  .flow b {
+    color: var(--text-primary);
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 3px 9px;
+  }
+
+  .flow .arr {
+    color: var(--accent);
+    padding: 0 3px;
+    font-weight: 600;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
   .step {
-    background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 18px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
   }
+
+  .step:hover {
+    border-color: var(--border-default);
+    transform: translateY(-1px);
+  }
+
   .step .num {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; border-radius: 50%;
-    background: rgba(63,185,80,.14); color: #3fb950;
-    font-size: 13px; font-weight: 700; margin-bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 12px;
   }
-  .step h3 { font-size: 15.5px; margin-bottom: 6px; }
-  .step p { color: #8b949e; font-size: 13.5px; line-height: 1.6; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+  .step h3 {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+
+  .step p {
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
   .chip {
-    font-size: 13px; color: #e6edf3; background: #21262d;
-    border: 1px solid #30363d; border-radius: 999px; padding: 5px 13px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
   }
+
   .note {
-    background: #161b22; border: 1px solid #30363d; border-left: 3px solid #d29922;
-    border-radius: 10px; padding: 16px 18px;
-    color: #8b949e; font-size: 14.5px; line-height: 1.65;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--warn);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    color: var(--text-secondary);
+    font-size: 14.5px;
+    line-height: 1.65;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   }
-  .note b { color: #e6edf3; }
-  a { color: #58a6ff; text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  footer { text-align: center; color: #6e7681; font-size: 12.5px; margin-top: 52px; line-height: 1.7; }
+
+  .note--mission {
+    border-left-color: var(--accent);
+  }
+
+  .note b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-subtle);
+    line-height: 1.9;
+  }
+
+  footer a {
+    display: inline-block;
+    padding: 6px 4px;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  @media (min-width: 580px) {
+    .wrap {
+      padding: 0 24px 80px;
+    }
+
+    .card {
+      padding: 26px;
+    }
+
+    .presets {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .form-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 18px;
+    }
+
+    .field--full {
+      grid-column: 1 / -1;
+    }
+
+    input, select {
+      font-size: 15px;
+    }
+
+    .steps {
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.2); }
+    50% { box-shadow: 0 0 0 6px rgba(63, 185, 80, 0.05); }
+  }
+
+  @keyframes revealUp {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes ringPop {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    .js-reveal {
+      opacity: 1;
+      transform: none;
+    }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
 
-  <header>
-    <div class="badge">Live MLOps Demo</div>
-    <h1>Pay<span>Guard</span></h1>
-    <p>Check the fraud risk of a payment. Fill in the payment details below and a live machine learning model will score it.</p>
-  </header>
+  <div class="hero-stage">
+    <header>
+      <div class="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        Live MLOps Demo
+      </div>
+      <h1>Pay<span>Guard</span></h1>
+      <p>Check the fraud risk of a payment. Fill in the payment details below and a live machine learning model will score it.</p>
+    </header>
 
-  <div class="status" id="apiStatus"><span class="dot"></span><span id="apiStatusText">Checking API status...</span></div>
-
-  <div class="card">
-    <div class="presets">
-      <button type="button" id="presetNormal">Try a normal payment</button>
-      <button type="button" id="presetRisky">Try a suspicious payment</button>
+    <div class="status" id="apiStatus" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="apiStatusText">Checking API status...</span>
     </div>
 
-    <form id="riskForm">
-      <label for="amount_ratio">Amount ratio</label>
-      <div class="hint">This payment's amount compared to the buyer's usual amount. 1.0 means normal.</div>
-      <input type="number" id="amount_ratio" step="0.1" min="0" value="1.0" required>
-
-      <label for="buyer_age_days">Buyer account age (days)</label>
-      <div class="hint">How old the buyer's account is. Brand new accounts are riskier.</div>
-      <input type="number" id="buyer_age_days" min="0" value="400" required>
-
-      <label for="buyer_orders">Buyer's total orders so far</label>
-      <input type="number" id="buyer_orders" min="0" value="6" required>
-
-      <label for="country_mismatch">Country mismatch</label>
-      <div class="hint">Is the payment coming from a different country than the buyer's usual one?</div>
-      <select id="country_mismatch">
-        <option value="0" selected>No</option>
-        <option value="1">Yes</option>
-      </select>
-
-      <label for="buyer_disputes">Buyer's past disputes</label>
-      <input type="number" id="buyer_disputes" min="0" value="0" required>
-
-      <button type="submit" id="checkBtn">Check risk</button>
-    </form>
-
-    <div id="error"></div>
-
-    <div id="result">
-      <div class="ring" id="ring">
-        <div class="ringInner">
-          <div id="score">–</div>
-          <div class="ringLabel">Risk score</div>
-        </div>
+    <div class="card">
+      <div class="presets">
+        <button type="button" id="presetNormal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          Try a normal payment
+        </button>
+        <button type="button" id="presetRisky">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          Try a suspicious payment
+        </button>
       </div>
-      <div id="verdict"></div>
-      <div id="verdictNote"></div>
+
+      <form id="riskForm">
+        <div class="form-grid">
+          <div class="field field--full">
+            <label for="amount_ratio">Amount ratio</label>
+            <div class="hint" id="hint-amount_ratio">This payment's amount compared to the buyer's usual amount. 1.0 means normal.</div>
+            <input type="number" id="amount_ratio" step="0.1" min="0" value="1.0" aria-describedby="hint-amount_ratio" required>
+          </div>
+
+          <div class="field">
+            <label for="buyer_age_days">Buyer account age (days)</label>
+            <div class="hint" id="hint-buyer_age_days">How old the buyer's account is. Brand new accounts are riskier.</div>
+            <input type="number" id="buyer_age_days" min="0" value="400" aria-describedby="hint-buyer_age_days" required>
+          </div>
+
+          <div class="field">
+            <label for="buyer_orders">Buyer's total orders so far</label>
+            <input type="number" id="buyer_orders" min="0" value="6" required>
+          </div>
+
+          <div class="field">
+            <label for="country_mismatch">Country mismatch</label>
+            <div class="hint" id="hint-country_mismatch">Is the payment coming from a different country than the buyer's usual one?</div>
+            <select id="country_mismatch" aria-describedby="hint-country_mismatch">
+              <option value="0" selected>No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="buyer_disputes">Buyer's past disputes</label>
+            <input type="number" id="buyer_disputes" min="0" value="0" required>
+          </div>
+        </div>
+
+        <button type="submit" id="checkBtn">Check risk</button>
+      </form>
+
+      <div id="error" role="alert" aria-live="assertive"></div>
+
+      <div id="result" aria-live="polite">
+        <div class="ring" id="ring">
+          <div class="ringInner">
+            <div id="score">–</div>
+            <div class="ringLabel">Risk score</div>
+          </div>
+        </div>
+        <div id="verdict"></div>
+        <div id="verdictNote"></div>
+      </div>
     </div>
   </div>
 
-  <section>
-    <h2>The mission of this project</h2>
-    <div class="note" style="border-left-color:#3fb950;">
-      The mission of this project is <b>not</b> the model's score — model performance is what my other projects already show. The mission is the <b>full MLOps pipeline</b>: when I push code, it travels to a live deployment on its own — automated tests first, then the model's quality gate, then build and deploy. Nothing reaches production without passing those checks. This project proves that journey: <b>push → checks → live</b>, automatically.
-    </div>
-  </section>
-
-  <section>
-    <h2>How this project works</h2>
-    <p class="sub">PayGuard is not just a model — it is a complete MLOps system around the model. When you press "Check risk", your payment travels through the serving layer of this pipeline:</p>
-
-    <div class="flow">
-      <b>Train</b><span class="arr">→</span><b>Registry</b><span class="arr">→</span><b>Quality gate</b><span class="arr">→</span><b>Live API</b><span class="arr">→</span><b>Drift watch</b><span class="arr">→</span><b>Retrain</b>
-    </div>
-
-    <div class="steps">
-      <div class="step">
-        <div class="num">1</div>
-        <h3>Training and registry</h3>
-        <p>A Random Forest model is trained on payment data. Every run is tracked in MLflow, and each trained model is stored in a model registry with a version number.</p>
+  <div class="below-fold">
+    <section aria-labelledby="mission-heading">
+      <h2 id="mission-heading">The mission of this project</h2>
+      <div class="note note--mission">
+        The mission of this project is <b>not</b> the model's score — model performance is what my other projects already show. The mission is the <b>full MLOps pipeline</b>: when I push code, it travels to a live deployment on its own — automated tests first, then the model's quality gate, then build and deploy. Nothing reaches production without passing those checks. This project proves that journey: <b>push → checks → live</b>, automatically.
       </div>
-      <div class="step">
-        <div class="num">2</div>
-        <h3>Quality gate</h3>
-        <p>A new model does not go live automatically. It must pass a gate: accuracy of at least 0.80, and ROC-AUC no worse than the model already in production.</p>
-      </div>
-      <div class="step">
-        <div class="num">3</div>
-        <h3>Live API</h3>
-        <p>The production model is served by a FastAPI app running in Docker on AWS EC2. The container only serves — training happens separately, so restarts take seconds.</p>
-      </div>
-      <div class="step">
-        <div class="num">4</div>
-        <h3>Prediction logging</h3>
-        <p>Every prediction made by the API is logged. This live record is what makes monitoring and retraining possible later.</p>
-      </div>
-      <div class="step">
-        <div class="num">5</div>
-        <h3>Drift monitoring</h3>
-        <p>A monitor compares recent live payments with the data the model was trained on. If the averages shift too far, the incoming data has drifted — the model may no longer fit reality.</p>
-      </div>
-      <div class="step">
-        <div class="num">6</div>
-        <h3>Automatic retraining</h3>
-        <p>When drift is detected, retraining starts on its own. The new model still has to pass the quality gate before it can replace the live one.</p>
-      </div>
-    </div>
+    </section>
 
-    <p class="sub" style="margin-top:20px;">And around all of this sits <b style="color:#e6edf3;">CI/CD</b>: every code push runs automated tests, builds a fresh Docker image, and a self-hosted runner on the server deploys it — no manual steps. A push that fails the tests never reaches the live API.</p>
+    <section aria-labelledby="how-heading">
+      <h2 id="how-heading">How this project works</h2>
+      <p class="sub">PayGuard is not just a model — it is a complete MLOps system around the model. When you press "Check risk", your payment travels through the serving layer of this pipeline:</p>
 
-    <div class="chips">
-      <span class="chip">Python</span>
-      <span class="chip">scikit-learn</span>
-      <span class="chip">MLflow</span>
-      <span class="chip">FastAPI</span>
-      <span class="chip">Docker</span>
-      <span class="chip">AWS EC2</span>
-      <span class="chip">GitHub Actions</span>
-      <span class="chip">GHCR</span>
-    </div>
-  </section>
+      <div class="flow">
+        <b>Train</b><span class="arr" aria-hidden="true">→</span><b>Registry</b><span class="arr" aria-hidden="true">→</span><b>Quality gate</b><span class="arr" aria-hidden="true">→</span><b>Live API</b><span class="arr" aria-hidden="true">→</span><b>Drift watch</b><span class="arr" aria-hidden="true">→</span><b>Retrain</b>
+      </div>
 
-  <section>
-    <h2>Honest note</h2>
-    <div class="note">
-      This demo model is trained on <b>synthetic (generated) payment data</b>, so the scores show the system working end to end, not real-world fraud accuracy. Current test results: <b>accuracy 0.88</b>, <b>ROC-AUC 0.78</b>. A version trained on the real IEEE-CIS fraud dataset (590,540 real transactions) is in progress.
-    </div>
-  </section>
+      <div class="steps">
+        <div class="step">
+          <div class="num">1</div>
+          <h3>Training and registry</h3>
+          <p>A Random Forest model is trained on payment data. Every run is tracked in MLflow, and each trained model is stored in a model registry with a version number.</p>
+        </div>
+        <div class="step">
+          <div class="num">2</div>
+          <h3>Quality gate</h3>
+          <p>A new model does not go live automatically. It must pass a gate: accuracy of at least 0.80, and ROC-AUC no worse than the model already in production.</p>
+        </div>
+        <div class="step">
+          <div class="num">3</div>
+          <h3>Live API</h3>
+          <p>The production model is served by a FastAPI app running in Docker on AWS EC2. The container only serves — training happens separately, so restarts take seconds.</p>
+        </div>
+        <div class="step">
+          <div class="num">4</div>
+          <h3>Prediction logging</h3>
+          <p>Every prediction made by the API is logged. This live record is what makes monitoring and retraining possible later.</p>
+        </div>
+        <div class="step">
+          <div class="num">5</div>
+          <h3>Drift monitoring</h3>
+          <p>A monitor compares recent live payments with the data the model was trained on. If the averages shift too far, the incoming data has drifted — the model may no longer fit reality.</p>
+        </div>
+        <div class="step">
+          <div class="num">6</div>
+          <h3>Automatic retraining</h3>
+          <p>When drift is detected, retraining starts on its own. The new model still has to pass the quality gate before it can replace the live one.</p>
+        </div>
+      </div>
 
-  <footer>
-    PayGuard MLOps · Built by Sahil Saeid<br>
-    <a href="https://github.com/sahilsaeidkhan/payguard-mlops" target="_blank" rel="noopener">GitHub repo</a> ·
-    <a href="http://proofrag.duckdns.org:8001/docs" target="_blank" rel="noopener">API docs</a>
-  </footer>
+      <p class="sub" style="margin-top:20px;">And around all of this sits <b class="sub-strong">CI/CD</b>: every code push runs automated tests, builds a fresh Docker image, and a self-hosted runner on the server deploys it — no manual steps. A push that fails the tests never reaches the live API.</p>
 
-</div>
+      <div class="chips">
+        <span class="chip">Python</span>
+        <span class="chip">scikit-learn</span>
+        <span class="chip">MLflow</span>
+        <span class="chip">FastAPI</span>
+        <span class="chip">Docker</span>
+        <span class="chip">AWS EC2</span>
+        <span class="chip">GitHub Actions</span>
+        <span class="chip">GHCR</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="honest-heading">
+      <h2 id="honest-heading">Honest note</h2>
+      <div class="note">
+        This demo model is trained on <b>synthetic (generated) payment data</b>, so the scores show the system working end to end, not real-world fraud accuracy. Current test results: <b>accuracy 0.88</b>, <b>ROC-AUC 0.78</b>. A version trained on the real IEEE-CIS fraud dataset (590,540 real transactions) is in progress.
+      </div>
+    </section>
+
+    <footer>
+      PayGuard MLOps · Built by Sahil Saeid<br>
+      <a href="https://github.com/sahilsaeidkhan/payguard-mlops" target="_blank" rel="noopener">GitHub repo</a> ·
+      <a href="http://proofrag.duckdns.org:8001/docs" target="_blank" rel="noopener">API docs</a>
+    </footer>
+  </div>
+
+</main>
 
 <script>
   const form = document.getElementById('riskForm');
@@ -337,6 +992,27 @@
       btn.textContent = 'Check risk';
     }
   });
+
+  (function () {
+    const sections = document.querySelectorAll('.below-fold section');
+    if (!sections.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      return;
+    }
+    const observer = new IntersectionObserver((entries, obs) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          obs.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+
+    for (const sec of sections) {
+      sec.classList.add('js-reveal');
+      observer.observe(sec);
+    }
+  })();
 </script>
 </body>
 </html>
