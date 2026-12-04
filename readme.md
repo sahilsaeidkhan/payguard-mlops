@@ -40,7 +40,7 @@ docker run -d -p 8001:8000 -v payguard-data:/app/data payguard-mlops
 
 The Dockerfile sets `MLFLOW_TRACKING_URI` and `MLFLOW_ARTIFACT_ROOT` so the registry is stored inside the volume, not inside the containers.
 
-Tests run with `pytest`. On every push, GitHub Actions runs the tests and also builds the Docker image, so a broken Dockerfile is caught before it reaches the server.
+Tests run with `pytest`. Deployment is fully automatic: every push to `main` runs the tests on GitHub Actions, builds the Docker image and pushes it to GHCR, and a self-hosted runner on the EC2 server pulls the new image and restarts the container. A push that fails the tests never reaches the server.
 
 ## Project structure
 
@@ -59,4 +59,3 @@ Tests run with `pytest`. On every push, GitHub Actions runs the tests and also b
 - The data is synthetic, generated in code. The metrics show the pipeline works end to end, not real-world fraud performance. A real dataset (IEEE-CIS fraud detection) is the planned next step.
 - It runs on a single small EC2 instance, and the registry volume lives on that same server. If the instance is lost, the registry is lost too and the model has to be retrained. Real production setups keep the registry in a central place, such as an MLflow server with S3 storage or a managed registry.
 - Drift detection is a simple per-feature mean-shift check. It is easy to understand and it works, but it is not a full statistical drift suite.
-- Deployment is manual for now (pull, build, swap the container). Automatic deployment on every push is planned next.
