@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayGuard — Payment Fraud Risk Checker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; margin-bottom: 8px; }
+  header h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+  header h1 span { color: #3fb950; }
+  header p { color: #8b949e; margin-top: 8px; font-size: 15px; line-height: 1.5; }
+  .status {
+    text-align: center; font-size: 13px; color: #8b949e; margin: 14px 0 26px;
+  }
+  .status .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: #d29922; margin-right: 6px; vertical-align: 1px;
+  }
+  .status.live .dot { background: #3fb950; }
+  .status.down .dot { background: #f85149; }
+  .card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+    padding: 26px 24px;
+  }
+  .presets { display: flex; gap: 10px; margin-bottom: 22px; }
+  .presets button {
+    flex: 1; padding: 9px 10px; font-size: 13.5px; cursor: pointer;
+    background: #21262d; color: #e6edf3; border: 1px solid #30363d; border-radius: 8px;
+  }
+  .presets button:hover { border-color: #8b949e; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  .hint { font-size: 12.5px; color: #8b949e; margin-bottom: 6px; }
+  input, select {
+    width: 100%; padding: 10px 12px; font-size: 15px;
+    background: #0d1117; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 8px; outline: none;
+  }
+  input:focus, select:focus { border-color: #3fb950; }
+  #checkBtn {
+    width: 100%; margin-top: 24px; padding: 13px; font-size: 16px; font-weight: 600;
+    background: #238636; color: #fff; border: none; border-radius: 8px; cursor: pointer;
+  }
+  #checkBtn:hover { background: #2ea043; }
+  #checkBtn:disabled { background: #21262d; color: #8b949e; cursor: wait; }
+  #result { display: none; margin-top: 22px; text-align: center; }
+  #score { font-size: 46px; font-weight: 700; }
+  .bar {
+    height: 12px; background: #21262d; border-radius: 6px; margin: 14px 0 10px; overflow: hidden;
+  }
+  #barFill { height: 100%; width: 0%; background: #3fb950; transition: width .5s ease, background .5s ease; }
+  #verdict { font-size: 17px; font-weight: 600; }
+  #verdictNote { font-size: 13px; color: #8b949e; margin-top: 5px; }
+  #error {
+    display: none; margin-top: 18px; padding: 11px 14px; font-size: 14px;
+    background: rgba(248,81,73,.12); border: 1px solid #f85149; border-radius: 8px; color: #ffa198;
+  }
+  section { margin-top: 44px; }
+  section h2 { font-size: 19px; margin-bottom: 12px; }
+  section p, section li { color: #8b949e; font-size: 14.5px; line-height: 1.65; }
+  section ul { padding-left: 20px; }
+  section li { margin-bottom: 6px; }
+  section b { color: #e6edf3; }
+  a { color: #58a6ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  footer { text-align: center; color: #6e7681; font-size: 12.5px; margin-top: 48px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Pay<span>Guard</span></h1>
+    <p>Check the fraud risk of a payment. Fill in the payment details below and the model will give it a risk score.</p>
+  </header>
+
+  <div class="status" id="apiStatus"><span class="dot"></span><span id="apiStatusText">Checking API status...</span></div>
+
+  <div class="card">
+    <div class="presets">
+      <button type="button" id="presetNormal">Try a normal payment</button>
+      <button type="button" id="presetRisky">Try a suspicious payment</button>
+    </div>
+
+    <form id="riskForm">
+      <label for="amount_ratio">Amount ratio</label>
+      <div class="hint">This payment's amount compared to the buyer's usual amount. 1.0 means normal.</div>
+      <input type="number" id="amount_ratio" step="0.1" min="0" value="1.0" required>
+
+      <label for="buyer_age_days">Buyer account age (days)</label>
+      <div class="hint">How old the buyer's account is. Brand new accounts are riskier.</div>
+      <input type="number" id="buyer_age_days" min="0" value="400" required>
+
+      <label for="buyer_orders">Buyer's total orders so far</label>
+      <input type="number" id="buyer_orders" min="0" value="6" required>
+
+      <label for="country_mismatch">Country mismatch</label>
+      <div class="hint">Is the payment coming from a different country than the buyer's usual one?</div>
+      <select id="country_mismatch">
+        <option value="0" selected>No</option>
+        <option value="1">Yes</option>
+      </select>
+
+      <label for="buyer_disputes">Buyer's past disputes</label>
+      <input type="number" id="buyer_disputes" min="0" value="0" required>
+
+      <button type="submit" id="checkBtn">Check risk</button>
+    </form>
+
+    <div id="error"></div>
+
+    <div id="result">
+      <div id="score">–</div>
+      <div class="bar"><div id="barFill"></div></div>
+      <div id="verdict"></div>
+      <div id="verdictNote"></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>How it works</h2>
+    <ul>
+      <li>Your inputs go to a <b>live machine learning model</b> (Random Forest) running on AWS.</li>
+      <li>The model was trained and promoted through an <b>MLOps pipeline</b>: MLflow registry, a quality gate, Docker, and automatic deployment on every code push.</li>
+      <li>The API also <b>logs every prediction</b> and watches them for data drift. If the incoming data changes too much, retraining triggers automatically.</li>
+      <li>A score of <b>0.50 or above</b> is treated as risky.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Honest note</h2>
+    <p>This is a demo model trained on synthetic (generated) payment data, so the scores show the system working end to end, not real-world fraud accuracy. A version trained on the real IEEE-CIS fraud dataset is in progress.</p>
+  </section>
+
+  <footer>
+    PayGuard MLOps ·
+    <a href="https://github.com/sahilsaeidkhan/payguard-mlops" target="_blank" rel="noopener">GitHub repo</a> ·
+    <a href="http://proofrag.duckdns.org:8001/docs" target="_blank" rel="noopener">API docs</a>
+  </footer>
+
+</div>
+
+<script>
+  const form = document.getElementById('riskForm');
+  const btn = document.getElementById('checkBtn');
+  const resultBox = document.getElementById('result');
+  const errorBox = document.getElementById('error');
+  const scoreEl = document.getElementById('score');
+  const barFill = document.getElementById('barFill');
+  const verdictEl = document.getElementById('verdict');
+  const verdictNote = document.getElementById('verdictNote');
+
+  function setPreset(values) {
+    for (const [id, v] of Object.entries(values)) {
+      document.getElementById(id).value = v;
+    }
+    resultBox.style.display = 'none';
+    errorBox.style.display = 'none';
+  }
+
+  document.getElementById('presetNormal').addEventListener('click', () => setPreset({
+    amount_ratio: 1.0, buyer_age_days: 400, buyer_orders: 6, country_mismatch: 0, buyer_disputes: 0
+  }));
+
+  document.getElementById('presetRisky').addEventListener('click', () => setPreset({
+    amount_ratio: 3.5, buyer_age_days: 5, buyer_orders: 0, country_mismatch: 1, buyer_disputes: 2
+  }));
+
+  async function checkHealth() {
+    const box = document.getElementById('apiStatus');
+    const text = document.getElementById('apiStatusText');
+    try {
+      const res = await fetch('/api/health');
+      if (!res.ok) throw new Error('bad status');
+      const data = await res.json();
+      box.className = 'status live';
+      text.textContent = 'API is live — model loaded: ' + (data.model || 'payguard-risk-model');
+    } catch (e) {
+      box.className = 'status down';
+      text.textContent = 'API is not reachable right now. Please try again in a bit.';
+    }
+  }
+  checkHealth();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorBox.style.display = 'none';
+    resultBox.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Checking...';
+
+    const payload = {
+      amount_ratio: parseFloat(document.getElementById('amount_ratio').value),
+      buyer_age_days: parseInt(document.getElementById('buyer_age_days').value, 10),
+      buyer_orders: parseInt(document.getElementById('buyer_orders').value, 10),
+      country_mismatch: parseInt(document.getElementById('country_mismatch').value, 10),
+      buyer_disputes: parseInt(document.getElementById('buyer_disputes').value, 10)
+    };
+
+    try {
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Prediction request failed');
+      const data = await res.json();
+      const pct = Math.round(data.risk_score * 100);
+
+      scoreEl.textContent = pct + '%';
+      barFill.style.width = pct + '%';
+      if (data.risky) {
+        barFill.style.background = '#f85149';
+        scoreEl.style.color = '#f85149';
+        verdictEl.textContent = 'Risky payment';
+        verdictNote.textContent = 'This payment looks like fraud. In a real system it would be blocked or sent for review.';
+      } else {
+        barFill.style.background = '#3fb950';
+        scoreEl.style.color = '#3fb950';
+        verdictEl.textContent = 'Looks safe';
+        verdictNote.textContent = 'This payment looks normal. In a real system it would go through.';
+      }
+      resultBox.style.display = 'block';
+    } catch (err) {
+      errorBox.textContent = 'Something went wrong while contacting the API. Please try again.';
+      errorBox.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Check risk';
+    }
+  });
+</script>
+</body>
+</html>

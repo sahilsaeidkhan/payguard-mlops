@@ -1,0 +1,1 @@
+{"rewrites":[{"destination":"http://proofrag.duckdns.org:8001/:path*","source":"/api/:path*"}]}
